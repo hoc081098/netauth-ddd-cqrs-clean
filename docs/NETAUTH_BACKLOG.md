@@ -26,7 +26,7 @@ NetAuth **đã có** nền tảng DDD/CQRS, JWT + Refresh Token Rotation, Role/P
 | # | ID | Công việc | Priority | Effort | Dependency | Status | PR / Evidence |
 |---:|---|---|---|---|---|---|---|
 | 1 | [NA-01](#na-01--restore-ci--fix-logging-ca1873) | Restore CI & fix logging CA1873 | **P0** | 1–2h | — | DONE | [PR #61](https://github.com/hoc081098/netauth-ddd-cqrs-clean/pull/61) |
-| 2 | [NA-02](#na-02--http-authentication--authorization-integration-tests) | HTTP AuthN/AuthZ tests + permission revocation | **P1** | 3–4h | NA-01 | OPEN | — |
+| 2 | [NA-02](#na-02--http-authentication--authorization-integration-tests) | HTTP AuthN/AuthZ tests + permission revocation | **P1** | 3–4h | NA-01 | DONE | [PR #62](https://github.com/hoc081098/netauth-ddd-cqrs-clean/pull/62) |
 | 3 | [NA-03](#na-03--concurrent-refresh-token-rotation) | Concurrent refresh token rotation | **P1** | 2–3h | NA-01 | OPEN | — |
 | 4 | [NA-04](#na-04--outbox-retry-backoff--failure-semantics) | Outbox backoff, retry & failure handling | **P1** | 3–4h | NA-01 | OPEN | — |
 | 5 | [NA-05](#na-05--cross-instance-permission-cache-invalidation) | Permission cache consistency đa instance | **P1** | 4–6h | NA-02, NA-04 | OPEN | — |
@@ -34,7 +34,7 @@ NetAuth **đã có** nền tảng DDD/CQRS, JWT + Refresh Token Rotation, Role/P
 
 **Tổng effort ước tính:** **15–22 giờ**, chưa tính debugging/review phát sinh. Đây là effort tham khảo, **không phải deadline**. Nếu chỉ có 2–4 giờ/tuần, cứ tiến từng task.
 
-**Next action:** Làm **NA-01** trước. Khi CI xanh, chuyển **NA-02**; những task khác vẫn giữ backlog, không phát sinh task chỉ vì sang tuần mới.
+**Next action:** NA-01 và NA-02 đã DONE. Chuyển **NA-03** (hoặc NA-04); những task khác vẫn giữ backlog, không phát sinh task chỉ vì sang tuần mới.
 
 ---
 
@@ -89,7 +89,7 @@ dotnet test --configuration Release --no-build --verbosity normal \
 
 ## NA-02 — HTTP Authentication & Authorization Integration Tests
 
-**Priority:** P1 · **Status:** OPEN · **Effort:** 3–4h · **Dependency:** NA-01  
+**Priority:** P1 · **Status:** DONE · **Effort:** 3–4h · **Dependency:** NA-01  
 **Tham chiếu:** [IntegrationTestWebAppFactory](https://github.com/hoc081098/netauth-ddd-cqrs-clean/blob/main/tests/IntegrationTests/Infrastructure/IntegrationTestWebAppFactory.cs) · [UserTests](https://github.com/hoc081098/netauth-ddd-cqrs-clean/blob/main/tests/IntegrationTests/Users/UserTests.cs) · [GetRolesEndpoint](https://github.com/hoc081098/netauth-ddd-cqrs-clean/blob/main/src/NetAuth/Web.Api/Endpoints/Users/GetRolesEndpoint.cs) · [PermissionClaimsTransformation](https://github.com/hoc081098/netauth-ddd-cqrs-clean/blob/main/src/NetAuth/Infrastructure/Authorization/PermissionClaimsTransformation.cs)
 
 ### Mục tiêu
@@ -102,9 +102,9 @@ Kiểm thử HTTP security boundary thật, không dừng ở `ISender.Send(...)
 
 ### Implementation checklist
 
-- [ ] Tạo HTTP test factory/configuration giữ nguyên **JWT Bearer Authentication**, `IUserContext` thật, `IClaimsTransformation`, `IAuthorizationHandler` và policy provider. Reuse Testcontainers nhưng tránh state leakage giữa tests.
-- [ ] Tạo user/login và cấp/thu hồi role qua use case thật. Dùng **JWT do chính app ký**, không mock `ClaimsPrincipal` hay inject trực tiếp permission claim.
-- [ ] Dùng `HttpClient` gửi request tới protected roles endpoint; assert:
+- [x] Tạo HTTP test factory/configuration giữ nguyên **JWT Bearer Authentication**, `IUserContext` thật, `IClaimsTransformation`, `IAuthorizationHandler` và policy provider. Reuse Testcontainers nhưng tránh state leakage giữa tests.
+- [x] Tạo user/login và cấp/thu hồi role qua use case thật. Dùng **JWT do chính app ký**, không mock `ClaimsPrincipal` hay inject trực tiếp permission claim.
+- [x] Dùng `HttpClient` gửi request tới protected roles endpoint; assert:
 
   | Scenario | Expected |
   |---|---|
@@ -114,17 +114,17 @@ Kiểm thử HTTP security boundary thật, không dừng ở `ISender.Send(...)
   | JWT hợp lệ, có `roles:read` | `200` |
   | Thu hồi role, dùng **lại JWT cũ** sau Outbox + cache invalidation | `403` |
 
-- [ ] Chủ động kích hoạt/chờ **Outbox xử lý và invalidation hoàn tất**, không dùng `Task.Delay` mù hoặc chờ TTL tự hết.
-- [ ] Đảm bảo test độc lập thứ tự, không reuse user/permission state bất cẩn.
+- [x] Chủ động kích hoạt/chờ **Outbox xử lý và invalidation hoàn tất**, không dùng `Task.Delay` mù hoặc chờ TTL tự hết.
+- [x] Đảm bảo test độc lập thứ tự, không reuse user/permission state bất cẩn.
 
 ### Definition of Done
 
-- [ ] Phân biệt đúng `401` (unauthenticated) và `403` (authenticated, forbidden) bằng security pipeline thật.
-- [ ] Có trường hợp được phép truy cập và bị chặn đúng permission.
-- [ ] Cùng JWT trước/sau khi revoke role trả về lần lượt `200` và `403` **sau khi invalidation hoàn tất**.
-- [ ] Test chạy ổn định với PostgreSQL/Redis Testcontainers và pass trong CI.
+- [x] Phân biệt đúng `401` (unauthenticated) và `403` (authenticated, forbidden) bằng security pipeline thật.
+- [x] Có trường hợp được phép truy cập và bị chặn đúng permission.
+- [x] Cùng JWT trước/sau khi revoke role trả về lần lượt `200` và `403` **sau khi invalidation hoàn tất**.
+- [x] Test chạy ổn định với PostgreSQL/Redis Testcontainers và pass trong CI.
 
-**Evidence:** `PR: TBD` · `Tests/CI: TBD`  
+**Evidence:** `PR: [#62](https://github.com/hoc081098/netauth-ddd-cqrs-clean/pull/62)` · `Commit: [9d17d13](https://github.com/hoc081098/netauth-ddd-cqrs-clean/commit/9d17d13)` · `Tests/CI: [Run 46153233614 (Success)](https://github.com/hoc081098/netauth-ddd-cqrs-clean/actions/runs/46153233614/job/141004203035)`  
 **Giới hạn:** Chỉ chứng minh **single-instance** revocation, chưa giải quyết L1 cache của instance khác (NA-05).  
 **Học được:** ASP.NET Core pipeline, JWT validation, Claims Transformation, Authorization Policy, HTTP integration testing.
 
@@ -302,6 +302,7 @@ Chỉ ghi **khi có tiến triển thực tế**. Không tạo thêm task mỗi 
 |---|---|---|---|---|
 | 2026-11-22 | Backlog setup | Gom 6 task và đối chiếu source/CI; chưa đánh dấu task nào DONE | Tài liệu này | NA-01 |
 | 2026-11-22 | NA-01 | Fix CA1873 logging warnings: migrate 4 files to `[LoggerMessage]` source generation. Bump SonarQube to 10.19.0. Learn about `@` prefix for Serilog destructuring safety with .NET 10 source generator. Merged PR #61. CI passed. | [PR #61](https://github.com/hoc081098/netauth-ddd-cqrs-clean/pull/61), [commit 1665b26](https://github.com/hoc081098/netauth-ddd-cqrs-clean/commit/1665b26), [CI Run 45063107010](https://github.com/hoc081098/netauth-ddd-cqrs-clean/actions/runs/45063107010/job/137333201411) | NA-02 |
+| 2026-11-28 | NA-02 | Thêm `HttpTestWebAppFactory` (giữ nguyên JWT/claims transformation/permission authz thật) và `RolesEndpointSecurityTests` cho `GET /v1/roles`: 401 (không token, sai key, hết hạn, malformed), 403 (thiếu `roles:read`), 200 (+ assert nội dung roles), revoke role rồi dùng lại JWT cũ → 403. Chờ Outbox xử lý bằng `OutboxProcessor.Execute` + poll, fail-fast khi publish lỗi. Học được: publish lỗi giữ `ProcessedOnUtc = null` (retry), chỉ lỗi deserialize mới set `ProcessedOnUtc` kèm `Error`. Merged PR #62, CI passed. | [PR #62](https://github.com/hoc081098/netauth-ddd-cqrs-clean/pull/62), [commit 9d17d13](https://github.com/hoc081098/netauth-ddd-cqrs-clean/commit/9d17d13), [CI Run 46153233614](https://github.com/hoc081098/netauth-ddd-cqrs-clean/actions/runs/46153233614/job/141004203035) | NA-03 |
 
 **Mẫu cập nhật khi hoàn thành một task:**
 
