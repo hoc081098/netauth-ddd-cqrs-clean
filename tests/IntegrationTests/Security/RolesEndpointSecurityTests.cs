@@ -218,14 +218,18 @@ public class RolesEndpointSecurityTests(HttpTestWebAppFactory factory) : IClassF
                 .OrderByDescending(m => m.OccurredOnUtc)
                 .ToArrayAsync(cts.Token);
 
-            var hasProcessedMessage = matchedOutboxMessages.Any(m =>
-                m is { ProcessedOnUtc: not null, Error: null });
+            // Require a non-empty result with all matching messages successfully processed to avoid
+            // false positives from a previous processed message.
+            var hasProcessedMessage =
+                matchedOutboxMessages.Length > 0 &&
+                matchedOutboxMessages.All(m =>
+                    m is { ProcessedOnUtc: not null, Error: null });
             if (hasProcessedMessage)
             {
                 return;
             }
 
-            // A failed publish keeps ProcessedOnUtc null (for retry) but records the error and bumps AttemptCount;
+            // A failed publishing keeps ProcessedOnUtc null (for retry) but records the error and bumps AttemptCount;
             // only deserialization failures set ProcessedOnUtc together with Error.
             var hasFailedMessage = matchedOutboxMessages.Any(m => m.Error is not null);
             if (hasFailedMessage)
